@@ -7,16 +7,16 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1173.0",
-    "@aws-sdk/client-secrets-manager": "^3.1173.0",
-    "@aws-sdk/lib-dynamodb": "^3.1173.0"
+    "@aws-sdk/client-dynamodb": "^3.1178.0",
+    "@aws-sdk/client-secrets-manager": "^3.1178.0",
+    "@aws-sdk/lib-dynamodb": "^3.1178.0"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.164",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
