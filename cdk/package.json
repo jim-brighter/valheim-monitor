@@ -16,14 +16,14 @@
     "@swc/core": "^1.16.30",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "jest": "^30",
-    "aws-cdk": "2.1149.0",
+    "aws-cdk": "2.1150.0",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2"
   },
   "dependencies": {
-    "aws-cdk-lib": "^2.278.0",
+    "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.5.0"
   }
 }
