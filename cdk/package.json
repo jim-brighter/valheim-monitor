@@ -13,14 +13,14 @@
     "synth": "npm run cdk:monitor-lambda:install && npm run cdk:monitor-lambda:test && cdk synth --all"
   },
   "devDependencies": {
-    "@swc/core": "^1.16.30",
+    "@swc/core": "^1.16.31",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30",
     "@types/node": "^26.6.12",
     "jest": "^30",
-    "aws-cdk": "2.1150.0",
-    "tsx": "^4.23.15",
-    "typescript": "~7.0.2"
+    "aws-cdk": "2.1151.0",
+    "tsx": "^4.23.16",
+    "typescript": "~7.1.2"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.279.0",
