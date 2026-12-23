@@ -25,19 +25,19 @@ The project is structured into three main components:
 - **Runtime**: Node.js 24.x (`Runtime.NODEJS_24_X`), TypeScript, tested with Vitest.
 - **Directory Structure**:
   - `src/`:
-    - `handler.ts`: Main orchestration entrypoint triggered by EventBridge cron (`minute: '2/5'`).
-    - `evaluator.ts`: Pure functional evaluation of server state transitions (`ONLINE`, `OFFLINE`, `HEARTBEAT_TIMEOUT`, `IP_CHANGED`, `VERSION_CHANGED`, `MISSED_BACKUP`).
+    - `handler.ts`: Main orchestration entrypoint triggered by EventBridge cron (`minute: '2/5'`). Emits structured single-line JSON logs (`monitor_evaluation` and `discord_notification_sent`) to CloudWatch without exposing secrets.
+    - `evaluator.ts`: Pure functional evaluation of server state transitions (`ONLINE`, `OFFLINE`, `HEARTBEAT_TIMEOUT`, `IP_CHANGED`, `VERSION_CHANGED`, `MISSED_BACKUP`), returning structured `changes` and `diagnostics` (heartbeat age/timeout and raw vs. normalized status) to distinguish Valheim process stops from host dropouts.
     - `config.ts`: Configuration constants including `AGENT_TIMEOUT_MS` (5 mins) and `MAX_BACKUP_AGE_MS` (25 hours).
     - `db.ts`: Interacts with `ValheimMonitorTable`.
     - `secrets.ts`: Fetches bot credentials from Secrets Manager (`valheim-discord-secrets`).
     - `discord.ts`: Posts formatted alerts via Discord REST API.
-    - `types.ts`: TypeScript type definitions for agent state, lambda state, secrets, and evaluator results.
+    - `types.ts`: TypeScript type definitions for agent state, lambda state, secrets, structured diagnostics/changes, and evaluator results.
   - `test/`:
     - Unit test suites covering evaluator, secrets, db, discord, and handler (`evaluator.test.ts`, `secrets.test.ts`, `db.test.ts`, `discord.test.ts`, `handler.test.ts`).
 
 ### 3. `cdk/`
 - **Entrypoint**: `bin/cdk.ts` instantiates:
-  - `ValheimMonitorStack` (`lib/cdk-stack.ts`): DynamoDB table `ValheimMonitorTable`, `ValheimMonitorLambda`, EventBridge rule, Secrets Manager read policy (`valheim-discord-secrets`).
+  - `ValheimMonitorStack` (`lib/cdk-stack.ts`): DynamoDB table `ValheimMonitorTable`, `ValheimMonitorLambda`, `ValheimMonitorLogGroup` (7-day CloudWatch retention via `RetentionDays.ONE_WEEK`), EventBridge rule, Secrets Manager read policy (`valheim-discord-secrets`).
 
 ---
 
