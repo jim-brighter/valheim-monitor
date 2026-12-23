@@ -26,8 +26,8 @@ Monitors your Valheim server's status, version, backups, and public IP address, 
 ```
 
 1. **Host Agent (`agent/monitor.sh`)**: A lightweight bash script running via cron on your Valheim Linux host checks systemd service status, public IP address, version, and latest backup archive timestamp, writing heartbeats to AWS DynamoDB every 5 minutes.
-2. **Monitor Lambda (`monitor-lambda/`)**: Scheduled via EventBridge (every 5 minutes, offset by 2 minutes) to evaluate state transitions in DynamoDB (`ValheimMonitorTable`) and post formatted webhook notifications to Discord via the Discord REST API.
-3. **AWS CDK (`cdk/`)**: Manages the serverless cloud infrastructure stack `ValheimMonitor` (DynamoDB table, Lambda function, EventBridge rule, and Secrets Manager integration).
+2. **Monitor Lambda (`monitor-lambda/`)**: Scheduled via EventBridge (every 5 minutes, offset by 2 minutes) to evaluate state transitions in DynamoDB (`ValheimMonitorTable`), log structured JSON diagnostics (`monitor_evaluation` / `discord_notification_sent`) to CloudWatch Logs to distinguish service stops from host dropouts, and post formatted webhook notifications to Discord via the Discord REST API.
+3. **AWS CDK (`cdk/`)**: Manages the serverless cloud infrastructure stack `ValheimMonitor` (DynamoDB table, Lambda function, CloudWatch LogGroup with 7-day retention, EventBridge rule, and Secrets Manager integration).
 
 ---
 

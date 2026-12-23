@@ -500,4 +500,203 @@ describe('evaluateStatusChange', () => {
       lastBackupTimestamp: staleBackupTime,
     });
   });
+
+  it('should return empty changes and healthy heartbeat diagnostics in steady state', () => {
+    const updatedTimestamp = now - 30_000;
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+        updatedTimestamp,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.changes).toEqual([]);
+    expect(result.diagnostics).toEqual({
+      hostReachable: true,
+      heartbeat: {
+        lastUpdatedAt: new Date(updatedTimestamp).toISOString(),
+        ageMs: 30_000,
+        ageSeconds: 30,
+        timeoutMs: 5 * 60 * 1000,
+        timedOut: false,
+      },
+      status: {
+        rawAgentStatus: 'active',
+        effectiveStatus: 'active',
+        previousLambdaStatus: 'active',
+        normalizedLambdaStatus: 'active',
+      },
+    });
+  });
+
+  it('should report service_not_active and hostReachable true when Valheim service stops with fresh heartbeat', () => {
+    const updatedTimestamp = now - 30_000;
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'failed',
+        updatedTimestamp,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.diagnostics.hostReachable).toBe(true);
+    expect(result.diagnostics.status.rawAgentStatus).toBe('failed');
+    expect(result.diagnostics.status.effectiveStatus).toBe('inactive');
+    expect(result.changes.length).toBe(1);
+    const change = result.changes[0];
+    expect(change.type).toBe('status_changed');
+    if (change.type === 'status_changed') {
+      expect(change.from).toBe('active');
+      expect(change.to).toBe('inactive');
+      expect(change.rawAgentStatus).toBe('failed');
+      expect(change.cause).toBe('service_not_active');
+      expect(change.reason).toContain('Valheim process stopped');
+    }
+  });
+
+  it('should report heartbeat_timeout and hostReachable false when agent heartbeat is stale', () => {
+    const staleTime = now - 6 * 60 * 1000;
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+        updatedTimestamp: staleTime,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.diagnostics.hostReachable).toBe(false);
+    expect(result.diagnostics.heartbeat.timedOut).toBe(true);
+    expect(result.diagnostics.heartbeat.ageSeconds).toBe(360);
+    expect(result.changes.length).toBe(1);
+    const change = result.changes[0];
+    expect(change.type).toBe('status_changed');
+    if (change.type === 'status_changed') {
+      expect(change.from).toBe('active');
+      expect(change.to).toBe('inactive');
+      expect(change.rawAgentStatus).toBe('active');
+      expect(change.cause).toBe('heartbeat_timeout');
+      expect(change.reason).toContain('Agent heartbeat timed out');
+    }
+  });
+
+  it('should report heartbeat_timeout with null heartbeat metrics when updatedTimestamp is missing', () => {
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.diagnostics.hostReachable).toBe(false);
+    expect(result.diagnostics.heartbeat).toEqual({
+      lastUpdatedAt: null,
+      ageMs: null,
+      ageSeconds: null,
+      timeoutMs: 5 * 60 * 1000,
+      timedOut: true,
+    });
+    expect(result.changes.length).toBe(1);
+    const change = result.changes[0];
+    expect(change.type).toBe('status_changed');
+    if (change.type === 'status_changed') {
+      expect(change.cause).toBe('heartbeat_timeout');
+      expect(change.reason).toContain('No agent heartbeat timestamp found');
+    }
+  });
+
+  it('should report service_active and hostReachable true on recovery to active', () => {
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+        updatedTimestamp: now - 30_000,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'inactive',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.diagnostics.hostReachable).toBe(true);
+    expect(result.changes.length).toBe(1);
+    const change = result.changes[0];
+    expect(change.type).toBe('status_changed');
+    if (change.type === 'status_changed') {
+      expect(change.from).toBe('inactive');
+      expect(change.to).toBe('active');
+      expect(change.cause).toBe('service_active');
+      expect(change.reason).toContain('server is up');
+    }
+  });
+
+  it('should record structured ip_changed, version_changed, and missed_backup entries', () => {
+    const staleBackupTime = now - 30 * 60 * 60 * 1000;
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '5.6.7.8',
+        status: 'active',
+        currentVersion: 123456,
+        updatedTimestamp: now - 10_000,
+        lastBackupTimestamp: staleBackupTime,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+        currentVersion: 123455,
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.changes.map((c) => c.type)).toEqual([
+      'ip_changed',
+      'version_changed',
+      'missed_backup',
+    ]);
+    expect(result.changes[0]).toEqual({
+      type: 'ip_changed',
+      from: '1.2.3.4',
+      to: '5.6.7.8',
+      reason: 'IP address changed from 1.2.3.4 to 5.6.7.8',
+    });
+    expect(result.changes[1]).toEqual({
+      type: 'version_changed',
+      from: 123455,
+      to: 123456,
+      reason: 'Server version changed from 123455 to 123456',
+    });
+    expect(result.changes[2]).toEqual({
+      type: 'missed_backup',
+      lastBackupTimestamp: staleBackupTime,
+      hoursAgo: 30,
+      reason: 'Latest backup is 30 hours old (threshold 25 hours)',
+    });
+  });
 });

@@ -31,7 +31,7 @@ export class ValheimMonitorStack extends cdk.Stack {
       },
       bundling: { minify: true },
       logGroup: new LogGroup(this, 'ValheimMonitorLogGroup', {
-        retention: RetentionDays.THREE_DAYS
+        retention: RetentionDays.ONE_WEEK
       }),
       reservedConcurrentExecutions: 1,
       timeout: cdk.Duration.seconds(30)
