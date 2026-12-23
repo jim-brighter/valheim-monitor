@@ -7,7 +7,7 @@ Monitors your Valheim server's status, version, backups, and public IP address, 
 - 🔴 Your server goes offline or crashes.
 - 🌐 Your server's public IP address changes (great for home servers with dynamic IP addresses).
 - ⚠️ The host machine goes offline or loses internet connection (heartbeat timeout).
-- 💾 A scheduled server backup is missed (older than 25 hours).
+- 💾 A scheduled server backup is missed (older than 26 hours).
 - 🔄 A new Valheim server version is detected.
 
 > [!TIP]

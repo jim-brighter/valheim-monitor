@@ -357,8 +357,8 @@ describe('evaluateStatusChange', () => {
     });
   });
 
-  it('should notify when backup is older than 25 hours', () => {
-    const staleBackupTime = now - (26 * 60 * 60 * 1000); // 26 hours ago
+  it('should notify when backup is older than 26 hours', () => {
+    const staleBackupTime = now - (27 * 60 * 60 * 1000); // 27 hours ago
     const agentState = {
       ipAddress: '1.2.3.4',
       status: 'active',
@@ -375,12 +375,12 @@ describe('evaluateStatusChange', () => {
     const result = evaluateStatusChange({ agentState, lambdaState, secrets, now });
 
     expect(result.shouldNotify).toBe(true);
-    expect(result.messageContent).toContain('Missed backup - last backup was 26 hours ago');
+    expect(result.messageContent).toContain('Missed backup - last backup was 27 hours ago');
     expect(result.updatedLambdaState?.lastBackupTimestamp).toBe(staleBackupTime);
   });
 
   it('should suppress repeated notifications when missed backup was already alerted', () => {
-    const staleBackupTime = now - (26 * 60 * 60 * 1000);
+    const staleBackupTime = now - (27 * 60 * 60 * 1000);
     const agentState = {
       ipAddress: '1.2.3.4',
       status: 'active',
@@ -402,7 +402,7 @@ describe('evaluateStatusChange', () => {
     expect(result.messageContent).toBeNull();
   });
 
-  it('should not notify when backup is recent (< 25 hours)', () => {
+  it('should not notify when backup is recent (< 26 hours)', () => {
     const recentBackupTime = now - (10 * 60 * 60 * 1000); // 10 hours ago
     const agentState = {
       ipAddress: '1.2.3.4',
@@ -410,6 +410,26 @@ describe('evaluateStatusChange', () => {
       currentVersion: '0.217.28',
       updatedTimestamp: now - 30_000,
       lastBackupTimestamp: recentBackupTime,
+    };
+    const lambdaState = {
+      ipAddress: '1.2.3.4',
+      status: 'active',
+      currentVersion: '0.217.28',
+    };
+
+    const result = evaluateStatusChange({ agentState, lambdaState, secrets, now });
+
+    expect(result.shouldNotify).toBe(false);
+  });
+
+  it('should not notify when backup is 25 hours old (DST fall-back day)', () => {
+    const dstBackupTime = now - (25 * 60 * 60 * 1000); // 25 hours ago
+    const agentState = {
+      ipAddress: '1.2.3.4',
+      status: 'active',
+      currentVersion: '0.217.28',
+      updatedTimestamp: now - 30_000,
+      lastBackupTimestamp: dstBackupTime,
     };
     const lambdaState = {
       ipAddress: '1.2.3.4',
@@ -472,7 +492,7 @@ describe('evaluateStatusChange', () => {
   });
 
   it('should notify IP change even if missed backup was already alerted', () => {
-    const staleBackupTime = now - (26 * 60 * 60 * 1000);
+    const staleBackupTime = now - (27 * 60 * 60 * 1000);
     const agentState = {
       ipAddress: '5.6.7.8',
       status: 'active',
@@ -693,7 +713,7 @@ describe('evaluateStatusChange', () => {
       type: 'missed_backup',
       lastBackupTimestamp: staleBackupTime,
       hoursAgo: 30,
-      reason: 'Backup overdue (30h old, max 25h)',
+      reason: 'Backup overdue (30h old, max 26h)',
     });
   });
 });
