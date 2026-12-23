@@ -73,15 +73,13 @@ export interface EvaluationDiagnostics {
   heartbeat: {
     lastUpdatedAt: string | null;
     ageMs: number | null;
-    ageSeconds: number | null;
     timeoutMs: number;
     timedOut: boolean;
   };
   status: {
     rawAgentStatus: string | null;
     effectiveStatus: NormalizedServerStatus | null;
-    previousLambdaStatus: string | null;
-    normalizedLambdaStatus: NormalizedServerStatus | null;
+    previousLambdaStatus: NormalizedServerStatus | null;
   };
 }
 

@@ -163,7 +163,7 @@ describe('handler', () => {
     expect(evalLog.diagnostics.heartbeat.timedOut).toBe(false);
     expect(evalLog.changes[0].cause).toBe('service_not_active');
     expect(evalLog.discordNotification.willSend).toBe(true);
-    expect(evalLog.discordNotification.reasons[0]).toContain('Valheim process stopped');
+    expect(evalLog.discordNotification.reasons[0]).toBe("Valheim service is 'failed' (host reachable)");
   });
 
   it('logs hostReachable false and heartbeat_timeout when agent heartbeat is stale', async () => {

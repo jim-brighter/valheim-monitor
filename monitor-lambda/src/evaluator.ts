@@ -49,7 +49,6 @@ export function evaluateStatusChange({
 
   const hasValidTimestamp = typeof agentUpdateTimestamp === 'number' && agentUpdateTimestamp > 0;
   const heartbeatAgeMs = hasValidTimestamp ? now - agentUpdateTimestamp : null;
-  const heartbeatAgeSeconds = heartbeatAgeMs !== null ? Math.round(heartbeatAgeMs / 1000) : null;
   const updateTooOld = heartbeatAgeMs === null || heartbeatAgeMs > CONFIG.AGENT_TIMEOUT_MS;
   const normalizedLambdaStatus = normalizeServerStatus(lambdaStatus);
   const serverStatus = normalizeServerStatus(updateTooOld ? 'inactive' : agentStatus);
@@ -59,15 +58,13 @@ export function evaluateStatusChange({
     heartbeat: {
       lastUpdatedAt: hasValidTimestamp ? new Date(agentUpdateTimestamp).toISOString() : null,
       ageMs: heartbeatAgeMs,
-      ageSeconds: heartbeatAgeSeconds,
       timeoutMs: CONFIG.AGENT_TIMEOUT_MS,
       timedOut: updateTooOld,
     },
     status: {
       rawAgentStatus: agentStatus ?? null,
       effectiveStatus: serverStatus ?? null,
-      previousLambdaStatus: lambdaStatus ?? null,
-      normalizedLambdaStatus: normalizedLambdaStatus ?? null,
+      previousLambdaStatus: normalizedLambdaStatus ?? null,
     },
   };
 
@@ -89,7 +86,7 @@ export function evaluateStatusChange({
       type: 'ip_changed',
       from: lambdaIp ?? null,
       to: agentIp,
-      reason: `IP address changed from ${lambdaIp ?? 'unknown'} to ${agentIp}`,
+      reason: `IP changed: ${lambdaIp ?? 'unknown'} -> ${agentIp}`,
     });
     updatedLambdaState.ipAddress = agentIp;
   }
@@ -103,15 +100,15 @@ export function evaluateStatusChange({
 
     if (serverStatus === 'active') {
       cause = 'service_active';
-      reason = `Valheim systemd service is 'active' with a fresh host heartbeat (${heartbeatAgeSeconds}s old) — server is up`;
+      reason = 'Valheim service is active';
     } else if (updateTooOld) {
       cause = 'heartbeat_timeout';
-      reason = heartbeatAgeSeconds === null
-        ? `No agent heartbeat timestamp found (last reported service status: '${agentStatus ?? 'unknown'}') — host may be offline or agent has not reported`
-        : `Agent heartbeat timed out (${heartbeatAgeSeconds}s old, threshold ${CONFIG.AGENT_TIMEOUT_MS / 1000}s; last reported service status: '${agentStatus ?? 'unknown'}') — host may be offline or agent stopped reporting`;
+      reason = heartbeatAgeMs === null
+        ? 'Missing agent heartbeat (host offline or agent not reporting)'
+        : 'Agent heartbeat timed out (host offline or agent stopped reporting)';
     } else {
       cause = 'service_not_active';
-      reason = `Valheim systemd service is '${agentStatus}' while host heartbeat is fresh (${heartbeatAgeSeconds}s old) — Valheim process stopped`;
+      reason = `Valheim service is '${agentStatus}' (host reachable)`;
     }
 
     changes.push({
@@ -131,7 +128,7 @@ export function evaluateStatusChange({
       type: 'version_changed',
       from: lambdaVersion ?? null,
       to: agentVersion,
-      reason: `Server version changed from ${lambdaVersion ?? 'unknown'} to ${agentVersion}`,
+      reason: `Version changed: ${lambdaVersion ?? 'unknown'} -> ${agentVersion}`,
     });
     updatedLambdaState.currentVersion = agentVersion;
   }
@@ -149,7 +146,7 @@ export function evaluateStatusChange({
         type: 'missed_backup',
         lastBackupTimestamp: agentLastBackupTimestamp,
         hoursAgo,
-        reason: `Latest backup is ${hoursAgo} hours old (threshold ${thresholdHours} hours)`,
+        reason: `Backup overdue (${hoursAgo}h old, max ${thresholdHours}h)`,
       });
       updatedLambdaState.lastBackupTimestamp = agentLastBackupTimestamp;
     }
