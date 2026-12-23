@@ -133,6 +133,8 @@ export function evaluateStatusChange({
     updatedLambdaState.currentVersion = agentVersion;
   }
 
+  // lambdaState.lastBackupTimestamp tracks the backup we last alerted on (for dedup),
+  // not the latest backup overall, so it only updates when a missed-backup alert fires.
   if (agentLastBackupTimestamp) {
     const backupDiff = now - agentLastBackupTimestamp;
     const backupTooOld = backupDiff > CONFIG.MAX_BACKUP_AGE_MS;

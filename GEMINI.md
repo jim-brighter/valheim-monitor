@@ -27,7 +27,7 @@ The project is structured into three main components:
   - `src/`:
     - `handler.ts`: Main orchestration entrypoint triggered by EventBridge cron (`minute: '2/5'`). Emits structured single-line JSON logs (`monitor_evaluation` and `discord_notification_sent`) to CloudWatch without exposing secrets.
     - `evaluator.ts`: Pure functional evaluation of server state transitions (`ONLINE`, `OFFLINE`, `HEARTBEAT_TIMEOUT`, `IP_CHANGED`, `VERSION_CHANGED`, `MISSED_BACKUP`), returning structured `changes` and `diagnostics` (heartbeat age/timeout and raw vs. normalized status) to distinguish Valheim process stops from host dropouts.
-    - `config.ts`: Configuration constants including `AGENT_TIMEOUT_MS` (5 mins) and `MAX_BACKUP_AGE_MS` (25 hours).
+    - `config.ts`: Configuration constants including `AGENT_TIMEOUT_MS` (5 mins) and `MAX_BACKUP_AGE_MS` (26 hours).
     - `db.ts`: Interacts with `ValheimMonitorTable`.
     - `secrets.ts`: Fetches bot credentials from Secrets Manager (`valheim-discord-secrets`).
     - `discord.ts`: Posts formatted alerts via Discord REST API.
