@@ -2,6 +2,17 @@ import { CONFIG } from './config.js';
 import type { EvaluateStatusChangeParams, EvaluationResult, LambdaState } from './types.js';
 
 /**
+ * Normalizes a systemd ActiveState value (e.g. 'active', 'inactive', 'failed',
+ * 'activating', 'deactivating') into a binary monitor status ('active' | 'inactive').
+ */
+function normalizeServerStatus(status?: string): 'active' | 'inactive' | undefined {
+  if (!status) {
+    return undefined;
+  }
+  return status === 'active' ? 'active' : 'inactive';
+}
+
+/**
  * Evaluates the status of the agent against the current Lambda state.
  * Determines if a notification should be sent and returns the updated state.
  *
@@ -30,11 +41,12 @@ export function evaluateStatusChange({
 
   const updateDiff = agentUpdateTimestamp ? now - agentUpdateTimestamp : Infinity;
   const updateTooOld = updateDiff > CONFIG.AGENT_TIMEOUT_MS;
+  const normalizedLambdaStatus = normalizeServerStatus(lambdaStatus);
 
   const updatedLambdaState: LambdaState = {
     PK: CONFIG.STATUS_KEYS.LAMBDA,
     ipAddress: lambdaIp,
-    status: lambdaStatus,
+    status: normalizedLambdaStatus,
     currentVersion: lambdaVersion,
     lastBackupTimestamp: lambdaLastBackupTimestamp,
   };
@@ -47,8 +59,8 @@ export function evaluateStatusChange({
     updatedLambdaState.ipAddress = agentIp;
   }
 
-  const serverStatus = updateTooOld ? 'inactive' : agentStatus;
-  if (serverStatus && serverStatus !== lambdaStatus) {
+  const serverStatus = normalizeServerStatus(updateTooOld ? 'inactive' : agentStatus);
+  if (serverStatus && serverStatus !== normalizedLambdaStatus) {
     const statusMessage = serverStatus === 'active' ? '🟢 Up' : '🔴 Down';
     messages.push(`Server Status: ${statusMessage}`);
     updatedLambdaState.status = serverStatus;
