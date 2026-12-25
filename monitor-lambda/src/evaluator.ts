@@ -81,19 +81,19 @@ export function evaluateStatusChange({
 
   if (agentIp && agentIp !== lambdaIp) {
     const portString = secrets.port ? `:${secrets.port}` : '';
-    messages.push(`New Address: ${agentIp}${portString}`);
+    const reason = `IP changed: ${lambdaIp ?? 'unknown'} -> ${agentIp}`;
+    messages.push(`New Address: ${agentIp}${portString}\n-# ${reason}`);
     changes.push({
       type: 'ip_changed',
       from: lambdaIp ?? null,
       to: agentIp,
-      reason: `IP changed: ${lambdaIp ?? 'unknown'} -> ${agentIp}`,
+      reason,
     });
     updatedLambdaState.ipAddress = agentIp;
   }
 
   if (serverStatus && serverStatus !== normalizedLambdaStatus) {
     const statusMessage = serverStatus === 'active' ? '🟢 Up' : '🔴 Down';
-    messages.push(`Server Status: ${statusMessage}`);
 
     let cause: StatusChangeCause;
     let reason: string;
@@ -111,6 +111,7 @@ export function evaluateStatusChange({
       reason = `Valheim service is '${agentStatus}' (host reachable)`;
     }
 
+    messages.push(`Server Status: ${statusMessage}\n-# ${reason}`);
     changes.push({
       type: 'status_changed',
       from: normalizedLambdaStatus ?? null,
@@ -123,12 +124,13 @@ export function evaluateStatusChange({
   }
 
   if (agentVersion && agentVersion !== lambdaVersion) {
-    messages.push(`Server was updated to version ${agentVersion}`);
+    const reason = `Version changed: ${lambdaVersion ?? 'unknown'} -> ${agentVersion}`;
+    messages.push(`Server was updated to version ${agentVersion}\n-# ${reason}`);
     changes.push({
       type: 'version_changed',
       from: lambdaVersion ?? null,
       to: agentVersion,
-      reason: `Version changed: ${lambdaVersion ?? 'unknown'} -> ${agentVersion}`,
+      reason,
     });
     updatedLambdaState.currentVersion = agentVersion;
   }
@@ -143,12 +145,13 @@ export function evaluateStatusChange({
     if (backupTooOld && !alreadyNotified) {
       const hoursAgo = Math.floor(backupDiff / 1000 / 60 / 60);
       const thresholdHours = CONFIG.MAX_BACKUP_AGE_MS / 1000 / 60 / 60;
-      messages.push(`Missed backup - last backup was ${hoursAgo} hours ago`);
+      const reason = `Backup overdue (${hoursAgo}h old, max ${thresholdHours}h)`;
+      messages.push(`Missed backup - last backup was ${hoursAgo} hours ago\n-# ${reason}`);
       changes.push({
         type: 'missed_backup',
         lastBackupTimestamp: agentLastBackupTimestamp,
         hoursAgo,
-        reason: `Backup overdue (${hoursAgo}h old, max ${thresholdHours}h)`,
+        reason,
       });
       updatedLambdaState.lastBackupTimestamp = agentLastBackupTimestamp;
     }
