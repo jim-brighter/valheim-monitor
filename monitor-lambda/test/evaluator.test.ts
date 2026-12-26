@@ -716,4 +716,115 @@ describe('evaluateStatusChange', () => {
       reason: 'Backup overdue (30h old, max 26h)',
     });
   });
+
+  it('should format Discord subtext reason when Valheim service stops with fresh heartbeat', () => {
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'failed',
+        updatedTimestamp: now - 30_000,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.messageContent).toBe(
+      "**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Valheim service is 'failed' (host reachable)"
+    );
+  });
+
+  it('should format Discord subtext reason on heartbeat timeout', () => {
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+        updatedTimestamp: now - 6 * 60 * 1000,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.messageContent).toBe(
+      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Agent heartbeat timed out (host offline or agent stopped reporting)'
+    );
+  });
+
+  it('should format Discord subtext reason when heartbeat timestamp is missing', () => {
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.messageContent).toBe(
+      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Missing agent heartbeat (host offline or agent not reporting)'
+    );
+  });
+
+  it('should format Discord subtext reason on recovery to active', () => {
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '1.2.3.4',
+        status: 'active',
+        updatedTimestamp: now - 30_000,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'inactive',
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.messageContent).toBe(
+      '**Valheim Server Status Updates**\nServer Status: 🟢 Up\n-# Valheim service is active'
+    );
+  });
+
+  it('should pair each alert line with its inline Discord subtext reason for multiple changes', () => {
+    const staleBackupTime = now - 27 * 60 * 60 * 1000;
+    const result = evaluateStatusChange({
+      agentState: {
+        ipAddress: '5.6.7.8',
+        status: 'active',
+        currentVersion: 27032955,
+        updatedTimestamp: now - 10_000,
+        lastBackupTimestamp: staleBackupTime,
+      },
+      lambdaState: {
+        ipAddress: '1.2.3.4',
+        status: 'inactive',
+        currentVersion: 27032954,
+      },
+      secrets,
+      now,
+    });
+
+    expect(result.messageContent).toBe([
+      '**Valheim Server Status Updates**',
+      'New Address: 5.6.7.8:2456',
+      '-# IP changed: 1.2.3.4 -> 5.6.7.8',
+      'Server Status: 🟢 Up',
+      '-# Valheim service is active',
+      'Server was updated to version 27032955',
+      '-# Version changed: 27032954 -> 27032955',
+      'Missed backup - last backup was 27 hours ago',
+      '-# Backup overdue (27h old, max 26h)',
+    ].join('\n'));
+  });
 });

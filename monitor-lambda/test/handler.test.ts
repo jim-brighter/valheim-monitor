@@ -117,7 +117,13 @@ describe('handler', () => {
     expect(mockSendDiscordMessage).toHaveBeenCalledTimes(1);
     expect(mockSendDiscordMessage).toHaveBeenCalledWith(
       secrets,
-      expect.stringContaining('New Address: 5.6.7.8:2456')
+      [
+        '**Valheim Server Status Updates**',
+        'New Address: 5.6.7.8:2456',
+        '-# IP changed: 1.2.3.4 -> 5.6.7.8',
+        'Server Status: 🟢 Up',
+        '-# Valheim service is active',
+      ].join('\n')
     );
 
     expect(logSpy).toHaveBeenCalledTimes(2);
@@ -157,6 +163,11 @@ describe('handler', () => {
 
     await handler();
 
+    expect(mockSendDiscordMessage).toHaveBeenCalledWith(
+      secrets,
+      "**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Valheim service is 'failed' (host reachable)"
+    );
+
     const evalLog = JSON.parse(logSpy.mock.calls[0][0] as string);
     expect(evalLog.event).toBe('monitor_evaluation');
     expect(evalLog.diagnostics.hostReachable).toBe(true);
@@ -181,6 +192,11 @@ describe('handler', () => {
     });
 
     await handler();
+
+    expect(mockSendDiscordMessage).toHaveBeenCalledWith(
+      secrets,
+      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Agent heartbeat timed out (host offline or agent stopped reporting)'
+    );
 
     const evalLog = JSON.parse(logSpy.mock.calls[0][0] as string);
     expect(evalLog.event).toBe('monitor_evaluation');
