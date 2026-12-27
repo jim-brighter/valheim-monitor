@@ -120,7 +120,6 @@ describe('handler', () => {
       [
         '**Valheim Server Status Updates**',
         'New Address: 5.6.7.8:2456',
-        '-# IP changed: 1.2.3.4 -> 5.6.7.8',
         'Server Status: 🟢 Up',
         '-# Valheim service is active',
       ].join('\n')
@@ -165,7 +164,7 @@ describe('handler', () => {
 
     expect(mockSendDiscordMessage).toHaveBeenCalledWith(
       secrets,
-      "**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Valheim service is 'failed' (host reachable)"
+      "**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Valheim service is 'failed'"
     );
 
     const evalLog = JSON.parse(logSpy.mock.calls[0][0] as string);
@@ -174,7 +173,7 @@ describe('handler', () => {
     expect(evalLog.diagnostics.heartbeat.timedOut).toBe(false);
     expect(evalLog.changes[0].cause).toBe('service_not_active');
     expect(evalLog.discordNotification.willSend).toBe(true);
-    expect(evalLog.discordNotification.reasons[0]).toBe("Valheim service is 'failed' (host reachable)");
+    expect(evalLog.discordNotification.reasons[0]).toBe("Valheim service is 'failed'");
   });
 
   it('logs hostReachable false and heartbeat_timeout when agent heartbeat is stale', async () => {
@@ -195,7 +194,7 @@ describe('handler', () => {
 
     expect(mockSendDiscordMessage).toHaveBeenCalledWith(
       secrets,
-      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Agent heartbeat timed out (host offline or agent stopped reporting)'
+      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Missing agent heartbeat'
     );
 
     const evalLog = JSON.parse(logSpy.mock.calls[0][0] as string);
@@ -204,6 +203,6 @@ describe('handler', () => {
     expect(evalLog.diagnostics.heartbeat.timedOut).toBe(true);
     expect(evalLog.changes[0].cause).toBe('heartbeat_timeout');
     expect(evalLog.discordNotification.willSend).toBe(true);
-    expect(evalLog.discordNotification.reasons[0]).toContain('Agent heartbeat timed out');
+    expect(evalLog.discordNotification.reasons[0]).toBe('Missing agent heartbeat');
   });
 });

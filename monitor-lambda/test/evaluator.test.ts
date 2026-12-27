@@ -581,7 +581,7 @@ describe('evaluateStatusChange', () => {
       expect(change.to).toBe('inactive');
       expect(change.rawAgentStatus).toBe('failed');
       expect(change.cause).toBe('service_not_active');
-      expect(change.reason).toBe("Valheim service is 'failed' (host reachable)");
+      expect(change.reason).toBe("Valheim service is 'failed'");
     }
   });
 
@@ -612,7 +612,7 @@ describe('evaluateStatusChange', () => {
       expect(change.to).toBe('inactive');
       expect(change.rawAgentStatus).toBe('active');
       expect(change.cause).toBe('heartbeat_timeout');
-      expect(change.reason).toBe('Agent heartbeat timed out (host offline or agent stopped reporting)');
+      expect(change.reason).toBe('Missing agent heartbeat');
     }
   });
 
@@ -642,7 +642,7 @@ describe('evaluateStatusChange', () => {
     expect(change.type).toBe('status_changed');
     if (change.type === 'status_changed') {
       expect(change.cause).toBe('heartbeat_timeout');
-      expect(change.reason).toBe('Missing agent heartbeat (host offline or agent not reporting)');
+      expect(change.reason).toBe('Missing agent heartbeat');
     }
   });
 
@@ -733,7 +733,7 @@ describe('evaluateStatusChange', () => {
     });
 
     expect(result.messageContent).toBe(
-      "**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Valheim service is 'failed' (host reachable)"
+      "**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Valheim service is 'failed'"
     );
   });
 
@@ -753,7 +753,7 @@ describe('evaluateStatusChange', () => {
     });
 
     expect(result.messageContent).toBe(
-      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Agent heartbeat timed out (host offline or agent stopped reporting)'
+      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Missing agent heartbeat'
     );
   });
 
@@ -772,7 +772,7 @@ describe('evaluateStatusChange', () => {
     });
 
     expect(result.messageContent).toBe(
-      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Missing agent heartbeat (host offline or agent not reporting)'
+      '**Valheim Server Status Updates**\nServer Status: 🔴 Down\n-# Missing agent heartbeat'
     );
   });
 
@@ -796,7 +796,7 @@ describe('evaluateStatusChange', () => {
     );
   });
 
-  it('should pair each alert line with its inline Discord subtext reason for multiple changes', () => {
+  it('should only include Discord subtext reason for status changes in multi-change alerts', () => {
     const staleBackupTime = now - 27 * 60 * 60 * 1000;
     const result = evaluateStatusChange({
       agentState: {
@@ -818,13 +818,10 @@ describe('evaluateStatusChange', () => {
     expect(result.messageContent).toBe([
       '**Valheim Server Status Updates**',
       'New Address: 5.6.7.8:2456',
-      '-# IP changed: 1.2.3.4 -> 5.6.7.8',
       'Server Status: 🟢 Up',
       '-# Valheim service is active',
       'Server was updated to version 27032955',
-      '-# Version changed: 27032954 -> 27032955',
       'Missed backup - last backup was 27 hours ago',
-      '-# Backup overdue (27h old, max 26h)',
     ].join('\n'));
   });
 });
