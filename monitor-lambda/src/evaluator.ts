@@ -82,7 +82,7 @@ export function evaluateStatusChange({
   if (agentIp && agentIp !== lambdaIp) {
     const portString = secrets.port ? `:${secrets.port}` : '';
     const reason = `IP changed: ${lambdaIp ?? 'unknown'} -> ${agentIp}`;
-    messages.push(`New Address: ${agentIp}${portString}\n-# ${reason}`);
+    messages.push(`New Address: ${agentIp}${portString}`);
     changes.push({
       type: 'ip_changed',
       from: lambdaIp ?? null,
@@ -103,12 +103,10 @@ export function evaluateStatusChange({
       reason = 'Valheim service is active';
     } else if (updateTooOld) {
       cause = 'heartbeat_timeout';
-      reason = heartbeatAgeMs === null
-        ? 'Missing agent heartbeat (host offline or agent not reporting)'
-        : 'Agent heartbeat timed out (host offline or agent stopped reporting)';
+      reason = 'Missing agent heartbeat'
     } else {
       cause = 'service_not_active';
-      reason = `Valheim service is '${agentStatus}' (host reachable)`;
+      reason = `Valheim service is '${agentStatus}'`;
     }
 
     messages.push(`Server Status: ${statusMessage}\n-# ${reason}`);
@@ -125,7 +123,7 @@ export function evaluateStatusChange({
 
   if (agentVersion && agentVersion !== lambdaVersion) {
     const reason = `Version changed: ${lambdaVersion ?? 'unknown'} -> ${agentVersion}`;
-    messages.push(`Server was updated to version ${agentVersion}\n-# ${reason}`);
+    messages.push(`Server was updated to version ${agentVersion}`);
     changes.push({
       type: 'version_changed',
       from: lambdaVersion ?? null,
@@ -146,7 +144,7 @@ export function evaluateStatusChange({
       const hoursAgo = Math.floor(backupDiff / 1000 / 60 / 60);
       const thresholdHours = CONFIG.MAX_BACKUP_AGE_MS / 1000 / 60 / 60;
       const reason = `Backup overdue (${hoursAgo}h old, max ${thresholdHours}h)`;
-      messages.push(`Missed backup - last backup was ${hoursAgo} hours ago\n-# ${reason}`);
+      messages.push(`Missed backup - last backup was ${hoursAgo} hours ago`);
       changes.push({
         type: 'missed_backup',
         lastBackupTimestamp: agentLastBackupTimestamp,
